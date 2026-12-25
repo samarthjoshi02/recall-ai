@@ -1,0 +1,20 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+
+# Environment & Secrets
+.env
+backend/.env
+mobile/.env
+
+# OS
+.DS_Store
+Thumbs.db

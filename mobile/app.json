@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "RECALL",
+    "slug": "recall-reading-companion",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "recall",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#FFF9F1"
+    },
+    "android": {
+      "package": "com.recall.readingcompanion",
+      "adaptiveIcon": {
+        "backgroundColor": "#7657E8"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.INTERNET"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow RECALL to record your voice for Sarvam AI questions and Teach Me Back."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
