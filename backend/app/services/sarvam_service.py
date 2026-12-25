@@ -66,7 +66,9 @@ class SarvamService:
 
         data = resp.json()
         try:
-            return data["choices"][0]["message"]["content"].strip()
+            msg = data["choices"][0]["message"]
+            content = msg.get("content") or msg.get("reasoning_content") or ""
+            return content.strip()
         except (KeyError, IndexError, TypeError) as exc:
             logger.error(f"Unexpected Sarvam chat response shape: {data}")
             raise HTTPException(

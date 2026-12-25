@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -26,14 +27,17 @@ export default function LibraryScreen() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [banner, setBanner] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
 
   const loadBooks = async (q?: string) => {
     setLoading(true);
     try {
       const res = await api.listBooks(q);
       setBooks(res.books || []);
+      setBanner(null);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to load library.');
+      const msg = err?.message || 'Failed to load library.';
+      setBanner({ type: 'error', text: msg });
     } finally {
       setLoading(false);
     }
@@ -55,23 +59,35 @@ export default function LibraryScreen() {
 
       const asset = picked.assets[0];
       setUploading(true);
+      setBanner({ type: 'info', text: `Processing "${asset.name || 'book.pdf'}" with PyMuPDF & Sarvam AI...` });
 
       const formData = new FormData();
-      formData.append('file', {
-        uri: asset.uri,
-        name: asset.name || 'book.pdf',
-        type: 'application/pdf',
-      } as any);
+      if (Platform.OS === 'web') {
+        const webFile = (asset as any).file;
+        if (webFile) {
+          formData.append('file', webFile, asset.name || 'book.pdf');
+        } else {
+          const blob = await (await fetch(asset.uri)).blob();
+          formData.append('file', blob, asset.name || 'book.pdf');
+        }
+      } else {
+        formData.append('file', {
+          uri: asset.uri,
+          name: asset.name || 'book.pdf',
+          type: 'application/pdf',
+        } as any);
+      }
       formData.append('language', profile?.preferred_language || 'en-IN');
 
       const res = await api.uploadBook(formData);
-      Alert.alert(
-        'Book Ready!',
-        `Extracted ${res.chapters_count} chapters and ${res.chunks_count} searchable passages.`
-      );
+      const okMsg = `Book Ready! Extracted ${res.chapters_count} chapters and ${res.chunks_count} searchable passages.`;
+      setBanner({ type: 'info', text: okMsg });
+      Alert.alert('Book Ready!', okMsg);
       await loadBooks(search);
     } catch (err: any) {
-      Alert.alert('Upload Failed', err?.message || 'Could not process PDF.');
+      const msg = err?.message || 'Could not process PDF.';
+      setBanner({ type: 'error', text: msg });
+      Alert.alert('Upload Failed', msg);
     } finally {
       setUploading(false);
     }
@@ -121,6 +137,19 @@ export default function LibraryScreen() {
           style={styles.searchInput}
         />
       </View>
+
+      {banner && (
+        <View
+          style={[
+            styles.banner,
+            { backgroundColor: banner.type === 'error' ? COLORS.dangerSoft : COLORS.mintSoft },
+          ]}
+        >
+          <Text style={[styles.bannerText, { color: banner.type === 'error' ? COLORS.danger : COLORS.text }]}>
+            {banner.text}
+          </Text>
+        </View>
+      )}
 
       <ScrollView
         contentContainerStyle={styles.list}
@@ -206,4 +235,11 @@ const styles = StyleSheet.create({
   bookAuthor: { fontSize: 13, color: COLORS.textMuted, marginTop: 2 },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 6 },
   pctText: { fontSize: 12, fontWeight: '800', color: COLORS.primary },
+  banner: {
+    marginHorizontal: SPACING.md,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: RADII.md,
+  },
+  bannerText: { fontSize: 13, fontWeight: '700' },
 });

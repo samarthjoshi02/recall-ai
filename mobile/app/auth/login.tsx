@@ -24,30 +24,40 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const handleSubmit = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+
     if (!isSupabaseConfigured) {
-      Alert.alert(
-        'Configuration Required',
-        'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in mobile/.env before signing in.'
-      );
+      const msg = 'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in mobile/.env before signing in.';
+      setErrorMsg(msg);
+      Alert.alert('Configuration Required', msg);
       return;
     }
     if (!email.trim() || password.length < 6) {
-      Alert.alert('Check your details', 'Enter a valid email and a password of at least 6 characters.');
+      const msg = 'Enter a valid email and a password of at least 6 characters.';
+      setErrorMsg(msg);
+      Alert.alert('Check your details', msg);
       return;
     }
 
     setLoading(true);
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: { data: { full_name: fullName.trim() || 'Reader' } },
         });
         if (error) throw error;
-        Alert.alert('Account Created', 'Welcome to RECALL! If email confirmation is enabled, check your inbox.');
+        if (!data.session) {
+          const msg = 'Account created! Check your email to confirm your account, or disable "Confirm email" in Supabase Auth settings.';
+          setInfoMsg(msg);
+          Alert.alert('Account Created', msg);
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -56,7 +66,9 @@ export default function LoginScreen() {
         if (error) throw error;
       }
     } catch (err: any) {
-      Alert.alert('Authentication Error', err?.message || 'Unable to authenticate.');
+      const msg = err?.message || 'Unable to authenticate.';
+      setErrorMsg(msg);
+      Alert.alert('Authentication Error', msg);
     } finally {
       setLoading(false);
     }
@@ -115,6 +127,18 @@ export default function LoginScreen() {
             />
           </View>
 
+          {errorMsg && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{errorMsg}</Text>
+            </View>
+          )}
+
+          {infoMsg && (
+            <View style={styles.infoBox}>
+              <Text style={styles.infoText}>{infoMsg}</Text>
+            </View>
+          )}
+
           <PrimaryButton
             title={isSignUp ? 'Sign Up' : 'Sign In'}
             onPress={handleSubmit}
@@ -164,4 +188,18 @@ const styles = StyleSheet.create({
   },
   switchWrap: { marginTop: 22, alignItems: 'center' },
   switchText: { fontSize: 14, color: COLORS.textMuted },
+  errorBox: {
+    backgroundColor: COLORS.dangerSoft,
+    borderRadius: RADII.sm,
+    padding: 12,
+    marginBottom: 10,
+  },
+  errorText: { fontSize: 13, fontWeight: '600', color: COLORS.danger },
+  infoBox: {
+    backgroundColor: COLORS.mintSoft,
+    borderRadius: RADII.sm,
+    padding: 12,
+    marginBottom: 10,
+  },
+  infoText: { fontSize: 13, fontWeight: '600', color: COLORS.success },
 });

@@ -1,6 +1,9 @@
+import { Platform } from 'react-native';
 import { supabase } from './supabase';
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:8000/api/v1').replace(/\/$/, '');
+const RAW_API_BASE = (process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:8000/api/v1').replace(/\/$/, '');
+const API_BASE =
+  Platform.OS === 'web' ? RAW_API_BASE.replace('10.0.2.2', 'localhost') : RAW_API_BASE;
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
